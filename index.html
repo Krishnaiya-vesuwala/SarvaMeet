@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Real-time Gesture Recognition</title>
+</head>
+
+<body>
+    <h1>Real-time Gesture Recognition</h1>
+    <h2>Detected Gesture:</h2>
+    <div id="gesture"></div>
+    <script>
+        const ws = new WebSocket('ws://localhost:3000');
+
+        ws.onopen = () => {
+            console.log('WebSocket connected');
+            // Start capturing and sending frames
+            captureAndSendFrames();
+        };
+
+        ws.onmessage = (event) => {
+            console.log('Received message:', event.data);
+            const data = JSON.parse(event.data);
+            if (data.textResponse) {
+                document.getElementById('gesture').textContent = `Detected Gesture: ${data.textResponse}`;
+            } else if (data.error) {
+                console.error('Server error:', data.error);
+            }
+        };
+
+        ws.onerror = (error) => {
+            console.error('WebSocket error:', error);
+        };
+
+        ws.onclose = () => {
+            console.log('WebSocket closed');
+        };
+
+        async function captureAndSendFrames() {
+            try {
+                const videoStream = await navigator.mediaDevices.getUserMedia({ video: true });
+                const videoTrack = videoStream.getVideoTracks()[0];
+                const videoCaptureStream = new ImageCapture(videoTrack);
+
+                setInterval(async () => {
+                    const blob = await videoCaptureStream.takePhoto();
+                    ws.send(blob); // Send Blob object over WebSocket
+                }, 1000); // Adjust the interval as needed
+            } catch (error) {
+                console.error('Error capturing and sending frames:', error);
+            }
+        }
+    </script>
+</body>
+
+</html>
